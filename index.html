@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <title>里昂 TCL 电车漫游</title>
     <link rel="icon" href="data:,">
-    <script type="module" crossorigin src="./assets/index-CaT2KtyA.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-P6ZexzvU.css">
+    <script type="module" crossorigin src="./assets/index-C5mWTzGX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BDNXTQyH.css">
   </head>
   <body>
     <div id="hud">
@@ -98,9 +98,13 @@
     </div>
     <div id="emergency-vignette" class="emergency-vignette" aria-hidden="true"></div>
 
-    <button id="profile-entry" type="button" class="profile-entry-btn" aria-label="打开个人主页" title="个人主页">
+    <button id="profile-entry" type="button" class="profile-entry-btn" aria-label="打开个人主页" title="个人主页" aria-haspopup="menu" aria-controls="account-menu">
       <span id="profile-avatar-letter">司</span>
     </button>
+    <div id="account-menu" class="account-menu" hidden>
+      <button id="btn-account-menu-profile" type="button">个人主页</button>
+      <button id="btn-account-menu-action" type="button">登录</button>
+    </div>
 
     <div id="weather-panel">
       <div id="weather-hud" class="weather-hud" title="按 F 切换天气">
@@ -312,7 +316,10 @@
             <h2 id="profile-title">个人主页</h2>
             <p>Profil du conducteur</p>
           </div>
-          <button id="btn-profile-close" type="button" aria-label="关闭个人主页">×</button>
+          <div class="profile-header-actions">
+            <button id="btn-account-open" type="button" class="profile-account-btn">登录</button>
+            <button id="btn-profile-close" type="button" aria-label="关闭个人主页">×</button>
+          </div>
         </header>
         <div class="profile-layout">
           <section class="profile-identity" aria-label="司机名片">
@@ -374,6 +381,67 @@
           Croix-Luizet <span>→</span> La Doua <span>→</span> Le Tonkin <span>→</span> Charpennes
         </div>
         <button type="button" id="btn-turnback">确认折返</button>
+      </div>
+    </section>
+
+    <section
+      id="account-panel"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-title"
+    >
+      <div class="account-card" id="account-card">
+        <div class="account-card-inner">
+          <section class="account-card-front">
+            <header class="account-header">
+              <div>
+                <h2 id="account-title">司机账号</h2>
+                <p>换设备也能找回进度</p>
+              </div>
+              <button id="btn-account-close" type="button" aria-label="关闭登录卡">×</button>
+            </header>
+            <div class="account-tabs" role="tablist">
+              <button id="account-tab-login" type="button" class="is-active" aria-selected="true">登录</button>
+              <button id="account-tab-signup" type="button" aria-selected="false">创建账号</button>
+            </div>
+            <form id="account-form" novalidate>
+              <label for="account-name">司机名字</label>
+              <input id="account-name" name="name" type="text" minlength="2" maxlength="24" autocomplete="username" required />
+              <p id="account-name-error" class="account-error" aria-live="polite"></p>
+              <label for="account-password">密码</label>
+              <input id="account-password" name="password" type="password" minlength="8" autocomplete="current-password" required />
+              <p id="account-password-error" class="account-error" aria-live="polite"></p>
+              <p id="account-error" class="account-error" role="alert"></p>
+              <button id="btn-account-submit" type="submit">登录</button>
+              <p class="account-footnote">换设备也能找回进度</p>
+            </form>
+          </section>
+          <section class="account-card-back">
+            <div class="account-success-mark">✓</div>
+            <h2 id="account-welcome">欢迎回来</h2>
+            <p id="account-success-name"></p>
+            <div id="account-success-livery" class="account-success-livery"></div>
+            <button id="btn-account-done" type="button">完成</button>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="account-import-panel"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-import-title"
+    >
+      <div class="account-import-card">
+        <h2 id="account-import-title">发现本机进度</h2>
+        <p>这台设备上有未上传的进度，导入到这个账号吗？</p>
+        <div class="account-import-actions">
+          <button id="btn-account-import" type="button">导入并合并</button>
+          <button id="btn-account-import-skip" type="button" class="btn-outline">不用</button>
+        </div>
       </div>
     </section>
 
