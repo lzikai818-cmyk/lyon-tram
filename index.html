@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <title>里昂 TCL 电车漫游</title>
     <link rel="icon" href="data:,">
-    <script type="module" crossorigin src="./assets/index-CYzrUdkF.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CaBcU8Mf.css">
+    <script type="module" crossorigin src="./assets/index-DS18pSKd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-P6ZexzvU.css">
   </head>
   <body>
     <div id="hud">
@@ -91,7 +91,16 @@
     <!-- Batch 8：居中大字、评级章、徽章通知、急刹暗角 -->
     <div id="event-toast-layer" class="event-toast-layer" aria-live="assertive"></div>
     <div id="stop-rating-layer" class="stop-rating-layer" aria-live="polite"></div>
+    <div id="score-source-layer" class="score-source-layer" aria-live="polite" aria-atomic="false"></div>
+    <div id="arrival-preview" class="arrival-preview" hidden aria-hidden="true">
+      <span class="arrival-preview-veil"></span>
+      <span class="arrival-preview-label">外部镜头</span>
+    </div>
     <div id="emergency-vignette" class="emergency-vignette" aria-hidden="true"></div>
+
+    <button id="profile-entry" type="button" class="profile-entry-btn" aria-label="打开个人主页" title="个人主页">
+      <span id="profile-avatar-letter">司</span>
+    </button>
 
     <div id="weather-panel">
       <div id="weather-hud" class="weather-hud" title="按 F 切换天气">
@@ -214,6 +223,17 @@
         </table>
         <p id="result-passengers" class="result-passengers">接送乘客 0 人</p>
         <p id="result-satisfaction" class="result-satisfaction">乘客满意度 80%</p>
+        <section id="result-source-breakdown" class="result-source-breakdown" hidden>
+          <h3 class="source-breakdown-title">分数明细</h3>
+          <div class="source-breakdown-group source-breakdown-group--base">
+            <h4><span>600 分基础成绩</span><span id="result-source-base-total" class="source-group-total"></span></h4>
+            <div id="result-source-base"></div>
+          </div>
+          <div class="source-breakdown-group source-breakdown-group--stars">
+            <h4><span>奖励 ★（不计入 600）</span><span id="result-source-star-total" class="source-group-total"></span></h4>
+            <div id="result-source-stars"></div>
+          </div>
+        </section>
         </div>
         <div class="result-footer" id="result-footer">
           <div id="unlock-banner" class="unlock-banner" hidden>
@@ -224,6 +244,7 @@
             <button id="btn-restart" type="button">再开一趟</button>
             <button id="btn-result-weather" type="button" class="btn-outline">换天气</button>
             <button id="btn-result-setup" type="button" class="btn-outline result-setup-btn">出发设置</button>
+            <button id="btn-result-profile" type="button" class="btn-outline result-secondary-btn profile-result-btn">个人主页</button>
           </div>
         </div>
         <div id="result-confetti" class="result-confetti" aria-hidden="true"></div>
@@ -251,8 +272,12 @@
             <h2 id="setup-title">出发设置</h2>
             <p>选择本趟的天气、涂装与时段</p>
           </div>
-          <button id="btn-setup-close" type="button" aria-label="关闭出发设置">×</button>
+          <div class="setup-header-actions">
+            <button id="btn-setup-profile" type="button" class="setup-profile-btn">个人主页</button>
+            <button id="btn-setup-close" type="button" aria-label="关闭出发设置">×</button>
+          </div>
         </header>
+        <div class="setup-garage" aria-hidden="true"><canvas id="setup-garage-canvas"></canvas></div>
         <div class="setup-scroll">
         <section class="setup-section" aria-labelledby="setup-weather-title">
           <h3 id="setup-weather-title">天气</h3>
@@ -266,11 +291,73 @@
           <h3 id="setup-time-title">时段</h3>
           <div id="setup-time" class="setup-time-grid" role="radiogroup" aria-labelledby="setup-time-title"></div>
         </section>
+        <section class="setup-section setup-section-camera" aria-labelledby="setup-camera-title">
+          <h3 id="setup-camera-title">镜头</h3>
+          <label class="setup-arrival-toggle" for="setup-arrival-cam">
+            <input id="setup-arrival-cam" type="checkbox" checked />
+            <span class="setup-arrival-text"><strong>进站外部镜头</strong><small>停稳后右上角小窗看 2 秒车外</small></span>
+          </label>
+        </section>
         </div>
         <footer class="setup-footer">
           <button id="btn-setup-cancel" type="button" class="btn-outline">取消</button>
           <button id="btn-setup-start" type="button">出发</button>
         </footer>
+      </div>
+    </section>
+    <section id="profile-panel" hidden role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <div class="profile-card">
+        <header class="profile-header">
+          <div class="profile-heading">
+            <h2 id="profile-title">个人主页</h2>
+            <p>Profil du conducteur</p>
+          </div>
+          <button id="btn-profile-close" type="button" aria-label="关闭个人主页">×</button>
+        </header>
+        <div class="profile-layout">
+          <section class="profile-identity" aria-label="司机名片">
+            <div class="profile-identity-main">
+              <div id="profile-grade" class="profile-grade" title="最佳评级">—</div>
+              <div class="profile-identity-text">
+                <div id="profile-name">司机</div>
+                <div id="profile-livery-name">经典 TCL</div>
+              </div>
+            </div>
+            <div class="profile-stats">
+              <div><span>最高分</span><strong id="profile-best-score">—</strong></div>
+              <div><span>完成趟数</span><strong id="profile-journeys">0</strong></div>
+              <div><span>准点率</span><strong id="profile-punctuality">—</strong></div>
+            </div>
+          </section>
+          <section class="profile-showcase" aria-labelledby="profile-liveries-title">
+            <h3 id="profile-liveries-title">我的涂装</h3>
+            <div class="profile-preview"><canvas id="profile-stage-canvas" aria-label="涂装转台，可拖动旋转"></canvas></div>
+            <div id="profile-livery-cards" class="profile-livery-cards"></div>
+          </section>
+          <section class="profile-achievements" aria-labelledby="profile-badges-title">
+            <h3 id="profile-badges-title">成就徽章</h3>
+            <div class="profile-badge-progress">
+              <span id="profile-badge-progress-text">已获得 0 / 8</span>
+              <div class="profile-progress-track"><span id="profile-badge-progress-fill"></span></div>
+            </div>
+            <div id="profile-badge-groups"></div>
+            <h3 class="profile-unlocks-title">解锁内容</h3>
+            <div id="profile-unlock-cards" class="profile-unlock-cards"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="unlock-showcase" class="unlock-showcase" hidden role="dialog" aria-modal="true" aria-label="解锁新涂装">
+      <div class="unlock-showcase-dim"></div>
+      <canvas id="unlock-showcase-canvas" class="unlock-showcase-canvas"></canvas>
+      <button id="btn-showcase-skip" type="button" class="showcase-skip-btn">跳过</button>
+      <div id="unlock-showcase-caption" class="unlock-showcase-caption" hidden>
+        <div id="unlock-showcase-name" class="unlock-showcase-name">灯光节</div>
+        <div class="unlock-showcase-tag">已解锁</div>
+        <div class="unlock-showcase-actions">
+          <button id="btn-showcase-equip" type="button" class="showcase-equip-btn">立即装备</button>
+          <button id="btn-showcase-later" type="button" class="btn-outline showcase-later-btn">稍后</button>
+        </div>
       </div>
     </section>
 
