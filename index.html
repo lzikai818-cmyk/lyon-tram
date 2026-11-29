@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <title>里昂 TCL 电车漫游</title>
+    <link rel="icon" href="data:,">
+    <script type="module" crossorigin src="./assets/index-CYzrUdkF.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CaBcU8Mf.css">
+  </head>
+  <body>
+    <div id="hud">
+      <div id="hud-route" class="hud-panel">
+        <div class="hud-route-title">
+          <span class="hud-line">T1</span>
+          <span id="current-name">Charpennes</span>
+          <span class="hud-arrow">→</span>
+          <span id="route-next">Le Tonkin</span>
+        </div>
+        <ol id="hud-progress" class="hud-progress" aria-label="站点进度">
+          <li data-station="charpennes" class="is-current">Charpennes</li>
+          <li data-station="le-tonkin">Le Tonkin</li>
+          <li data-station="la-doua">La Doua</li>
+          <li data-station="croix-luizet">Croix-Luizet</li>
+        </ol>
+      </div>
+
+      <div id="hud-approach" class="hud-panel">
+        <div class="hud-approach-title">
+          <span id="next-name">Le Tonkin</span>
+          <span class="hud-dot">·</span>
+          <span><span id="next-dist">250</span> m</span>
+        </div>
+        <div class="stop-bar" aria-hidden="true">
+          <span class="stop-bar-label left">±1 m</span>
+          <span class="stop-bar-track">
+            <span class="stop-bar-zone excellent"></span>
+            <span class="stop-bar-zone acceptable"></span>
+            <span id="stop-bar-marker" class="stop-bar-marker"></span>
+          </span>
+          <span class="stop-bar-label right">±2 m</span>
+        </div>
+        <div class="hud-capsules">
+          <div id="stop-hint" class="stop-hint" data-kind="info" aria-live="polite">准备出发</div>
+          <div
+            id="door-status"
+            class="door-status"
+            data-state="closed"
+            aria-live="polite"
+          >
+            车门：已关闭
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-speed" class="hud-panel">
+        <div class="speedo" aria-label="速度表">
+          <svg viewBox="0 0 120 120" class="speedo-ring">
+            <circle class="speedo-bg" cx="60" cy="60" r="50" />
+            <circle id="speedo-arc" class="speedo-arc" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="speedo-readout">
+            <span id="speed">0</span>
+            <span class="speedo-unit">km/h</span>
+          </div>
+        </div>
+        <div class="hud-score">★ <span id="total-score">0</span> 分</div>
+      </div>
+    </div>
+
+    <div id="hud-meta" class="hud-panel">
+      <div class="hud-meta-row">
+        <span>准点</span>
+        <strong id="punctuality">—</strong>
+      </div>
+      <div class="hud-load-row">
+      <div id="load-meter" class="load-meter" title="载客 18%">
+        <span class="load-icon" aria-hidden="true">👥</span>
+        <strong id="load-value"><span id="passengers">8</span> / 44</strong>
+        <span class="load-weight" aria-hidden="true">⚖</span>
+        <span class="load-bar" aria-hidden="true"><span id="load-fill"></span></span>
+      </div>
+      <div id="satisfaction-meter" class="satisfaction-meter" role="meter" aria-label="乘客满意度"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" title="乘客满意度">
+        <span id="satisfaction-face" class="satisfaction-face" aria-hidden="true">🙂</span>
+        <span class="satisfaction-track" aria-hidden="true"><span id="satisfaction-fill" data-level="good"></span></span>
+      </div>
+      </div>
+    </div>
+
+    <!-- Batch 8：居中大字、评级章、徽章通知、急刹暗角 -->
+    <div id="event-toast-layer" class="event-toast-layer" aria-live="assertive"></div>
+    <div id="stop-rating-layer" class="stop-rating-layer" aria-live="polite"></div>
+    <div id="emergency-vignette" class="emergency-vignette" aria-hidden="true"></div>
+
+    <div id="weather-panel">
+      <div id="weather-hud" class="weather-hud" title="按 F 切换天气">
+        <span id="weather-icon">☀️</span>
+        <span id="weather-label">晴 · 黄昏</span>
+      </div>
+      <div id="weather-hint" class="weather-hint" hidden>路面湿滑 · 制动距离增加</div>
+    </div>
+
+    <details id="driving-guide">
+      <summary>驾驶提示 · 高分攻略</summary>
+      <table>
+        <thead>
+          <tr><th>阶段</th><th>建议操作</th><th>得分</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>巡航</td><td>约 5 m/s，注意准点</td><td>准点 20</td></tr>
+          <tr><td>最后 100 m</td><td>平稳制动，避免紧急制动及频繁切换</td><td>平稳进站 10</td></tr>
+          <tr><td>制动</td><td>跟随 HUD 的建议刹车点平稳制动</td><td>—</td></tr>
+          <tr><td>最后 20 m</td><td>最高速度控制在 8 km/h 以下</td><td>进站 20</td></tr>
+          <tr><td>停站</td><td>误差 ≤ 1 m，速度 ≤ 3 km/h</td><td>停准 40</td></tr>
+          <tr>
+            <td>停站开门</td>
+            <td>停稳后 3 km/h 以下，确认站台侧并开门</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>上下客</td>
+            <td>先下车后上车，等待乘客全部完成</td>
+            <td>乘客 10</td>
+          </tr>
+          <tr>
+            <td>关门</td>
+            <td>开门至少 5 秒；提前关门会按未完成人数扣分</td>
+            <td>最高 10</td>
+          </tr>
+          <tr>
+            <td>发车</td>
+            <td>车门完全关闭后才能加速；早到需等待发车时间</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        车门操作：E 键或右下角「开关门」。
+        只开启靠近站台的一侧。开门后先下客，再上客。
+        关门前有 2 秒警示；未完成上下客时可以强制关门，
+        但每名未完成乘客扣 3 分。
+        停稳后超过 8 秒才开门，额外扣 3 分。
+      </p>
+      <p>雨天制动能力降低 20%（常规 1.2、紧急 2.8 m/s²），雪天约降低 25%（常规 1.125 m/s²），请提前刹车；16 m/s 时晴天约 85 m，雨天约 107 m，雪天约 114 m。按 F 可切换天气。大雪（解锁后可选）制动约降低 35%（常规 0.975 m/s²），16 m/s 时约 131 m，能见度约 120 m。</p>
+      <button id="btn-guide-badges" type="button" class="guide-badge-btn">⬡ 成就徽章墙 · 已解锁 <span data-badge-count>0 / 8</span></button>
+      <button id="btn-open-setup" type="button" class="guide-badge-btn guide-setup-btn">⚙ 出发设置 · 天气 / 涂装 / 时段</button>
+      <p>载客越多车越重：满载（44 人）时加速 ×0.8、制动 ×0.85，16 m/s 晴天制动距离约 100 m（空载 85 m）；左下角 👥 胶囊变橙时请更早刹车。</p>
+    </details>
+
+    <div id="touch-controls">
+      <button type="button" id="btn-reset" class="btn-reset" aria-label="重置整个行程">
+        <span class="btn-icon">↻</span>
+        <small>重来 R</small>
+      </button>
+      <button type="button" id="btn-camera" class="btn-camera" aria-label="切换驾驶室与追尾视角">
+        <span class="btn-icon">◉</span>
+        <small>追尾 C</small>
+      </button>
+      <button type="button" id="btn-brake" aria-label="制动">
+        <span class="btn-icon">↓</span>
+        <small>制动</small>
+      </button>
+      <button type="button" id="btn-accel" aria-label="加速">
+        <span class="btn-icon">↑</span>
+        <small>加速</small>
+      </button>
+      <button type="button" id="btn-doors" class="control-button" aria-label="开关门">
+        <span class="btn-icon">门</span>
+        <small>开关门 E</small>
+      </button>
+      <button type="button" id="btn-emergency" class="btn-emergency" aria-label="紧急制动，按住生效">
+        <span class="btn-icon">!</span>
+        <small>紧急制动</small>
+      </button>
+      <button type="button" id="btn-weather" class="btn-weather" aria-label="切换天气">
+        <span class="btn-icon">☀</span>
+        <small>天气 F</small>
+      </button>
+    </div>
+
+    <section id="result-panel" hidden>
+      <div class="result-card" id="result-card">
+        <button id="btn-badge-wall" type="button" class="badge-wall-btn" aria-label="查看成就徽章墙">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/></svg>
+          <span data-badge-count>0 / 8</span>
+        </button>
+        <div class="result-card-body" id="result-card-body">
+        <h2>往返完成 · Charpennes</h2>
+        <div class="result-hero">
+          <div id="result-grade" class="result-grade" data-grade="C" aria-label="评级">C</div>
+          <div class="result-hero-side">
+            <div id="result-stars" class="result-stars" aria-label="星级">☆ ☆ ☆</div>
+            <strong id="result-score">0 / 600 分</strong>
+            <div id="result-reward" class="result-reward" hidden>奖励 ★ 0</div>
+          </div>
+        </div>
+        <div class="result-best-line">
+          <span id="result-best" class="result-best">个人最佳 —</span>
+          <span id="result-record" class="result-record" hidden>新纪录</span>
+        </div>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>站名</th>
+              <th>停准</th>
+              <th>准点</th>
+              <th>进站</th>
+              <th>上下客</th>
+              <th>得分</th>
+            </tr>
+          </thead>
+          <tbody id="result-table-body"></tbody>
+        </table>
+        <p id="result-passengers" class="result-passengers">接送乘客 0 人</p>
+        <p id="result-satisfaction" class="result-satisfaction">乘客满意度 80%</p>
+        </div>
+        <div class="result-footer" id="result-footer">
+          <div id="unlock-banner" class="unlock-banner" hidden>
+            <span class="unlock-banner-text">✨ 新内容已解锁</span>
+            <button id="btn-unlock-banner" type="button" class="unlock-banner-btn">去看看</button>
+          </div>
+          <div class="result-actions">
+            <button id="btn-restart" type="button">再开一趟</button>
+            <button id="btn-result-weather" type="button" class="btn-outline">换天气</button>
+            <button id="btn-result-setup" type="button" class="btn-outline result-setup-btn">出发设置</button>
+          </div>
+        </div>
+        <div id="result-confetti" class="result-confetti" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section id="badge-wall" hidden role="dialog" aria-modal="true" aria-labelledby="badge-wall-title">
+      <div class="badge-wall-card">
+        <header class="badge-wall-header">
+          <div>
+            <h2 id="badge-wall-title">成就徽章</h2>
+            <p id="badge-progress-text">已解锁 0 / 8</p>
+          </div>
+          <button type="button" id="btn-close-badge-wall" aria-label="关闭徽章墙">×</button>
+        </header>
+        <div class="badge-progress"><span id="badge-progress-fill"></span></div>
+        <div id="badge-wall-content"></div>
+      </div>
+    </section>
+
+    <section id="setup-panel" hidden role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="setup-card">
+        <header class="setup-header">
+          <div>
+            <h2 id="setup-title">出发设置</h2>
+            <p>选择本趟的天气、涂装与时段</p>
+          </div>
+          <button id="btn-setup-close" type="button" aria-label="关闭出发设置">×</button>
+        </header>
+        <div class="setup-scroll">
+        <section class="setup-section" aria-labelledby="setup-weather-title">
+          <h3 id="setup-weather-title">天气</h3>
+          <div id="setup-weather" class="setup-weather-grid" role="radiogroup" aria-labelledby="setup-weather-title"></div>
+        </section>
+        <section class="setup-section" aria-labelledby="setup-livery-title">
+          <h3 id="setup-livery-title">涂装</h3>
+          <div id="setup-liveries" class="setup-livery-grid" role="radiogroup" aria-labelledby="setup-livery-title"></div>
+        </section>
+        <section class="setup-section" aria-labelledby="setup-time-title">
+          <h3 id="setup-time-title">时段</h3>
+          <div id="setup-time" class="setup-time-grid" role="radiogroup" aria-labelledby="setup-time-title"></div>
+        </section>
+        </div>
+        <footer class="setup-footer">
+          <button id="btn-setup-cancel" type="button" class="btn-outline">取消</button>
+          <button id="btn-setup-start" type="button">出发</button>
+        </footer>
+      </div>
+    </section>
+
+    <div id="frost-overlay" class="frost-overlay" hidden aria-hidden="true"></div>
+    <div id="badge-toast-layer" class="badge-toast-layer" aria-live="polite"></div>
+    <div id="passenger-bubbles" class="passenger-bubbles" aria-hidden="true"></div>
+
+    <section id="turnback-panel" hidden>
+      <div class="turnback-card">
+        <div class="turnback-icon">↶</div>
+        <h2>抵达终点 · Croix-Luizet</h2>
+        <p>去程已完成。请确认折返，返回 Charpennes。</p>
+        <div class="turnback-route">
+          Croix-Luizet <span>→</span> La Doua <span>→</span> Le Tonkin <span>→</span> Charpennes
+        </div>
+        <button type="button" id="btn-turnback">确认折返</button>
+      </div>
+    </section>
+
+  </body>
+</html>
