@@ -5,10 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
     <title>里昂 TCL 电车漫游</title>
     <link rel="icon" href="data:,">
-    <script type="module" crossorigin src="./assets/index-C5mWTzGX.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BDNXTQyH.css">
+    <script type="module" crossorigin src="./assets/index-zEBfUA4s.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Boph2pJJ.css">
   </head>
   <body>
+    <section id="title-screen" hidden aria-label="游戏主菜单" class="screen-transition">
+      <div class="title-background">
+        <div class="title-content">
+          <p class="title-eyebrow">TCL · LIGNE T1</p>
+          <h1>里昂电车</h1>
+          <p class="title-subtitle">一段属于你的城市旅程</p>
+
+          <div class="title-track">
+            <span class="title-track-tram">🚋</span>
+            <span class="title-track-line"></span>
+          </div>
+
+          <p data-title-tip></p>
+
+          <div class="title-actions">
+            <button id="btn-title-start" type="button">开始驾驶</button>
+            <button id="btn-title-profile" type="button">个人页</button>
+            <button id="btn-title-settings" type="button">设置</button>
+          </div>
+
+          <div data-title-progress></div>
+        </div>
+      </div>
+    </section>
+
     <div id="hud">
       <div id="hud-route" class="hud-panel">
         <div class="hud-route-title">
@@ -31,6 +56,15 @@
           <span class="hud-dot">·</span>
           <span><span id="next-dist">250</span> m</span>
         </div>
+        <div id="hud-punctuality-detail">
+          <strong id="hud-time-difference" data-level="green">准点</strong>
+          <span id="hud-stop-count">0/6 站准点</span>
+        </div>
+        <div id="hud-route-timeline" class="hud-secondary" aria-label="本趟准点线路图">
+          <div id="hud-route-timeline-track"></div>
+          <ol id="hud-route-stops" class="hud-route-stops"></ol>
+          <span id="hud-route-tram">🚋</span>
+        </div>
         <div class="stop-bar" aria-hidden="true">
           <span class="stop-bar-label left">±1 m</span>
           <span class="stop-bar-track">
@@ -40,6 +74,10 @@
           </span>
           <span class="stop-bar-label right">±2 m</span>
         </div>
+        <div id="passenger-queue-status" hidden>
+          <span id="passenger-queue-count">候车 0 人</span>
+        </div>
+        <div id="passenger-capacity-message" hidden>已满，请等下一班</div>
         <div class="hud-capsules">
           <div id="stop-hint" class="stop-hint" data-kind="info" aria-live="polite">准备出发</div>
           <div
@@ -54,6 +92,7 @@
       </div>
 
       <div id="hud-speed" class="hud-panel">
+        <div class="speedo-cluster">
         <div class="speedo" aria-label="速度表">
           <svg viewBox="0 0 120 120" class="speedo-ring">
             <circle class="speedo-bg" cx="60" cy="60" r="50" />
@@ -64,12 +103,21 @@
             <span class="speedo-unit">km/h</span>
           </div>
         </div>
-        <div class="hud-score">★ <span id="total-score">0</span> 分</div>
+        <div id="punctuality-ring" class="punctuality-ring" data-level="unknown" aria-label="本趟准点率">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="punctuality-ring-bg" cx="32" cy="32" r="20"></circle>
+            <circle id="punctuality-ring-arc" class="punctuality-ring-arc" cx="32" cy="32" r="20"></circle>
+          </svg>
+          <strong id="punctuality-ring-value">—</strong>
+          <span id="punctuality-streak" hidden>连续准点 ×0</span>
+        </div>
+        </div>
+        <div class="hud-score hud-secondary">★ <span id="total-score">0</span> 分</div>
       </div>
     </div>
 
-    <div id="hud-meta" class="hud-panel">
-      <div class="hud-meta-row">
+    <div id="hud-meta" class="hud-panel hud-secondary">
+      <div class="hud-meta-row hud-punctuality-legacy" hidden>
         <span>准点</span>
         <strong id="punctuality">—</strong>
       </div>
@@ -179,6 +227,10 @@
         <small>加速</small>
       </button>
       <button type="button" id="btn-doors" class="control-button" aria-label="开关门">
+        <svg class="door-dwell-ring" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"></circle>
+          <circle id="exchange-timer-progress" cx="24" cy="24" r="20"></circle>
+        </svg>
         <span class="btn-icon">门</span>
         <small>开关门 E</small>
       </button>
@@ -192,6 +244,26 @@
       </button>
     </div>
 
+    <div id="mobile-throttle" aria-label="牵引与制动拉杆">
+      <div id="throttle-track">
+        <div class="throttle-accel-zone"></div>
+        <div class="throttle-neutral-zone"></div>
+        <div class="throttle-brake-zone"></div>
+        <div class="throttle-emergency-zone"></div>
+        <div id="throttle-handle">
+          <span id="throttle-gear">N</span>
+        </div>
+      </div>
+    </div>
+
+    <section id="pause-panel" hidden class="screen-transition" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-card">
+        <h2 id="pause-title">暂停</h2>
+        <button id="btn-pause-resume" type="button">继续驾驶</button>
+        <button id="btn-pause-setup" type="button">设置</button>
+        <button id="btn-pause-title" type="button">返回标题</button>
+      </div>
+    </section>
     <section id="result-panel" hidden>
       <div class="result-card" id="result-card">
         <button id="btn-badge-wall" type="button" class="badge-wall-btn" aria-label="查看成就徽章墙">
@@ -208,6 +280,13 @@
             <div id="result-reward" class="result-reward" hidden>奖励 ★ 0</div>
           </div>
         </div>
+        <section id="result-punctuality" hidden>
+          <div class="result-punctuality-heading">
+            <span>本趟准点率</span>
+            <strong id="result-punctuality-rate">—</strong>
+          </div>
+          <div id="result-punctuality-timeline" class="result-punctuality-timeline" aria-label="六站准点时间轴"></div>
+        </section>
         <div class="result-best-line">
           <span id="result-best" class="result-best">个人最佳 —</span>
           <span id="result-record" class="result-record" hidden>新纪录</span>
@@ -335,6 +414,16 @@
               <div><span>完成趟数</span><strong id="profile-journeys">0</strong></div>
               <div><span>准点率</span><strong id="profile-punctuality">—</strong></div>
             </div>
+            <section class="profile-punctual-history" id="profile-punctual-history">
+              <div class="profile-history-heading">
+                <span>最近 10 趟准点率</span>
+                <strong id="profile-lifetime-punctuality">—</strong>
+              </div>
+              <svg id="profile-punctuality-chart" viewBox="0 0 160 48" role="img" aria-label="最近十趟准点率变化">
+                <polyline id="profile-punctuality-line" fill="none" stroke="#7B4FB3" stroke-width="2" points=""></polyline>
+                <g id="profile-punctuality-dots"></g>
+              </svg>
+            </section>
           </section>
           <section class="profile-showcase" aria-labelledby="profile-liveries-title">
             <h3 id="profile-liveries-title">我的涂装</h3>
@@ -445,5 +534,17 @@
       </div>
     </section>
 
+
+    <section id="tutorial-overlay" hidden>
+      <div class="tutorial-veil"></div>
+      <div id="tutorial-spotlight"></div>
+      <div id="tutorial-tooltip">
+        <p id="tutorial-step-text"></p>
+        <div class="tutorial-actions">
+          <button id="btn-tutorial-skip" type="button">跳过</button>
+          <button id="btn-tutorial-next" type="button">知道了</button>
+        </div>
+      </div>
+    </section>
   </body>
 </html>
